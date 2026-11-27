@@ -1,60 +1,32 @@
 import 'package:flutter/material.dart';
-import 'package:new_task/services/api_service.dart';
-import 'package:new_task/store/store.dart';
 
-import 'package:new_task/screens/auth_screen.dart';
-import 'package:new_task/screens/home_screen.dart';
+import 'routes/app_routing.dart';
+import 'services/api_service.dart';
+import 'services/collection_store.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await api.loadToken();
+  api.onUnauthorized = () {
+    collection.clear();
+    AppRouting.navigatorKey.currentState
+        ?.pushNamedAndRemoveUntil(AppRouting.login, (_) => false);
+  };
   runApp(const PokeboxApp());
 }
 
-class PokeboxApp extends StatefulWidget {
+class PokeboxApp extends StatelessWidget {
   const PokeboxApp({super.key});
-
-  @override
-  State<PokeboxApp> createState() => _PokeboxAppState();
-}
-
-class _PokeboxAppState extends State<PokeboxApp> {
-  final _navigator = GlobalKey<NavigatorState>();
-  bool _loggedIn = api.hasToken;
-
-  @override
-  void initState() {
-    super.initState();
-    api.onUnauthorized = _showLogin;
-  }
-
-  void _showLogin() {
-    _navigator.currentState?.popUntil((route) => route.isFirst);
-    store.clear();
-    setState(() => _loggedIn = false);
-  }
-
-  // Catatan: logout di Laravel menghapus semua token akun (termasuk Postman)
-  Future<void> _logout() async {
-    try {
-      await api.logout();
-    } catch (_) {
-      // Token lokal tetap dihapus walau server tidak terjangkau
-    }
-    if (mounted) _showLogin();
-  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Pokebox Trainer',
+      title: 'Trainer Box',
       debugShowCheckedModeBanner: false,
-      navigatorKey: _navigator,
       theme: ThemeData(
           useMaterial3: true, colorSchemeSeed: const Color(0xFF2A9D8F)),
-      home: _loggedIn
-          ? HomeScreen(onLogout: _logout)
-          : AuthScreen(onLoggedIn: () => setState(() => _loggedIn = true)),
+      navigatorKey: AppRouting.navigatorKey,
+      initialRoute: AppRouting.splash,
+      onGenerateRoute: AppRouting.onGenerateRoute,
     );
   }
 }
